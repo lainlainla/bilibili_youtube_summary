@@ -1,0 +1,10 @@
+{
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "temperature": 0.3,
+  "max_tokens": 8192,
+  "merge_max_tokens": 32768,
+  "timeout_seconds": 180,
+  "max_input_chars": 60000
+}

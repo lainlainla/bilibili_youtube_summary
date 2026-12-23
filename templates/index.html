@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="summary-token" content="{{ local_token }}">
+  <title>summary · 文字稿总结</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2325614e'/%3E%3Cpath d='M9 10h14M9 16h14M9 22h9' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">≡</span> summary <small>文字稿总结</small></a>
+    <nav class="page-nav" aria-label="页面导航"><a href="/" aria-current="page">生成总结</a><a href="/reader">阅读库 ↗</a></nav>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">从文字，到重点</p>
+      <h1>读完长内容，留下关键点。</h1>
+      <p class="muted">选择 bilibili 文字稿，交给 DeepSeek。繁简转换自动完成，总结自动保存。</p>
+    </section>
+
+    <details class="panel configuration" open>
+      <summary>读取与 API 设置 <span id="key-state" class="muted">正在读取…</span></summary>
+      <form id="settings-form">
+        <div class="config-grid">
+          <div><label for="source-dir">文字稿输入目录</label><input id="source-dir" required spellcheck="false"><p class="note">默认沿用 bilibili 的输出目录，支持 Markdown（.md）和历史 TXT；不扫描子目录或已生成的 .summary.md 等版本。</p></div>
+          <div><label for="api-key">DeepSeek API Key</label><input id="api-key" type="password" autocomplete="new-password" placeholder="留空保留已有密钥"><p class="note">保存到本机 settings.local.json（明文），页面不回显；也可使用 DEEPSEEK_API_KEY。</p></div>
+        </div>
+        <div class="actions"><button type="submit">保存设置</button><label class="check"><input id="clear-key" type="checkbox">清除本地密钥</label><span id="settings-status" class="note" role="status"></span></div>
+      </form>
+      <details class="agent-details">
+        <summary>Prompt 与模型设置 <span id="model-label" class="muted"></span></summary>
+        <p class="note">修改 summary/agent 中的 system.md、user.md 和 settings.json。新任务读取最新配置，已排队的任务保留入队时的文字、密钥和 prompt。</p>
+        <button id="reload-agent" type="button">刷新预览</button>
+        <pre id="agent-preview"></pre>
+      </details>
+    </details>
+
+    <div id="error" class="error" role="alert" hidden></div>
+    <div id="notice" class="task-status" role="status" aria-live="polite" hidden></div>
+
+    <div class="workspace">
+      <section class="panel step">
+        <div class="heading"><h2>文字稿任务</h2><span id="queue-count" class="count">读取中…</span></div>
+        <button id="open-single" class="primary" type="button" disabled>选择文件并总结 <span>↗</span></button>
+        <button id="open-queue" class="wide-button" type="button">批量加入队列 +</button>
+        <p class="note">弹窗支持勾选多个 Markdown / TXT 文字稿，并提示是否已有总结。繁简转换内置，原文件保留。</p>
+        <div class="queue-section">
+          <div class="heading"><h3>处理队列</h3><span id="queue-mode" class="count"></span></div>
+          <p id="current-task" class="current-task" role="status" aria-live="polite">正在读取队列…</p>
+          <ol id="pending-list" class="task-list" aria-label="等待队列"></ol>
+          <p id="queue-empty" class="note">还没有等待项，可从弹窗中多选添加。</p>
+          <div class="actions"><button id="queue-start" type="button" disabled>开始 / 继续队列</button><button id="queue-pause" type="button" disabled>暂停后续任务</button></div>
+          <p class="note">暂停后，当前任务仍会完成并保存。运行中可继续添加，单项失败不阻塞后续任务。</p>
+        </div>
+        <div class="queue-section">
+          <div class="heading"><h3>最近结果</h3><span class="count">最多 20 条</span></div>
+          <ul id="recent-list" class="task-list" aria-label="最近结果"></ul>
+          <p id="recent-empty" class="note">完成后可在这里查看每份总结。</p>
+        </div>
+      </section>
+
+      <section class="panel step">
+        <div class="heading"><h2>内容总结</h2><span class="count">Markdown</span></div>
+        <p id="result-title" class="result-title">选择一个文件开始，或批量加入队列。</p>
+        <p id="result-status" class="note" role="status"></p>
+        <label class="sr-only" for="result">总结 Markdown 正文</label>
+        <textarea id="result" readonly spellcheck="false" placeholder="总结会显示在这里。&#10;&#10;中文总结&#10;内容大纲 · 结构化总结 · 核心要点&#10;&#10;English Summary&#10;Outline · Structured Summary · Key Takeaways"></textarea>
+        <p id="result-save" class="save-info"></p>
+        <p id="result-meta" class="note"></p>
+        <div class="actions"><button id="copy-result" type="button" disabled>复制总结</button><button id="download-result" type="button" disabled>下载 Markdown ↓</button><a id="read-result" class="button-link" href="/reader">在阅读框打开 ↗</a></div>
+      </section>
+    </div>
+    <footer><span id="output-dir">输出到 D:\knowledge\bilibili\_summary</span><span>刷新保留队列 · 重启服务清空队列</span></footer>
+  </main>
+  <dialog id="file-dialog" aria-labelledby="picker-title">
+    <div class="dialog-heading"><h2 id="picker-title">选择文字稿</h2><button id="close-picker" type="button" aria-label="关闭文件选择">关闭 ×</button></div>
+    <p id="picker-directory" class="note"></p>
+    <p id="picker-output" class="save-info"></p>
+    <p class="note">“已有总结”表示保存目录中存在对应完整 Markdown；未完整版本另行提示，再次选择会另存编号版本。</p>
+    <div class="picker-tools"><label class="sr-only" for="file-search">搜索文件名</label><input id="file-search" type="search" placeholder="搜索文件名"><button id="refresh-files" type="button">刷新</button></div>
+    <div class="actions"><label class="check"><input id="only-new" type="checkbox">只看尚未总结</label><button id="select-visible" type="button">全选当前列表</button><button id="clear-selection" type="button">清空选择</button></div>
+    <div id="picker-error" class="error" role="alert" hidden></div>
+    <div id="file-list" class="file-list" role="group" aria-label="可选文字稿"></div>
+    <div class="dialog-footer"><div><strong id="selection-count">已选 0 个文件</strong><p id="selection-note" class="note">任务会将文字稿发送给 DeepSeek。</p></div><button id="picker-submit" class="primary" type="button" disabled>确认选择</button></div>
+  </dialog>
+</body>
+</html>

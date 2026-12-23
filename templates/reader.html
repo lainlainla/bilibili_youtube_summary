@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="summary-token" content="{{ local_token }}">
+  <title>summary · 阅读库</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='reader.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='merge.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">≡</span> summary <small>阅读库</small></a>
+    <nav class="page-nav" aria-label="页面导航"><a href="/">生成总结</a><a href="/reader" aria-current="page">阅读库</a></nav>
+  </header>
+  <main class="reader-main">
+    <div id="reader-error" class="error" role="alert" hidden></div>
+    <div class="reader-layout">
+      <aside class="panel library-panel" aria-label="总结阅读库">
+        <div class="heading"><h2>Video summaries</h2><button id="refresh-library" type="button">刷新</button></div>
+        <p id="library-count" class="note" role="status">正在读取…</p>
+        <label class="sr-only" for="library-search">搜索标题或 tag</label>
+        <input id="library-search" type="search" placeholder="搜索标题或 tag">
+        <div class="library-filters">
+          <div><label for="read-filter">阅读状态</label><select id="read-filter"><option value="all">全部</option><option value="unread">not read</option><option value="read">read</option></select></div>
+          <div><label for="tag-filter">Tag</label><select id="tag-filter"><option value="">全部 tag</option></select></div>
+          <div><label for="tag-source-filter">Tag 来源</label><select id="tag-source-filter"><option value="all">全部</option><option value="manual">我的 tag</option><option value="video">视频 tag · API</option></select></div>
+        </div>
+        <label class="check star-filter"><input id="star-filter" type="checkbox">只看 ★ star</label>
+        <div class="auto-merge-controls">
+          <h3>自动合并</h3>
+          <p class="note">DeepSeek 自动识别重复并合并，无需选文件或逐组确认。★ star 永不参与；原文件保留。</p>
+          <p id="auto-merge-status" class="note" role="status">正在连接…</p>
+          <div id="auto-merge-error" class="error" role="alert" hidden></div>
+          <div class="actions"><button id="auto-merge-toggle" type="button" disabled>读取状态…</button><button id="auto-merge-retry" type="button" disabled>重新扫描 / 重试</button></div>
+          <p class="note">识别与合并均调用 API；后台每分钟检查资料变化，缓存识别要点、视频 tag 和分批比较进度。</p>
+        </div>
+        <ul id="library-list" class="library-list" aria-label="已保存的总结"></ul>
+        <p id="library-empty" class="note" hidden>没有符合条件的总结。</p>
+        <p id="library-directory" class="save-info"></p>
+        <details id="merge-tasks" class="merge-tasks">
+          <summary>合并任务 <span id="merge-task-count" class="count"></span></summary>
+          <p id="merge-queue-note" class="note" role="status"></p>
+          <button id="merge-queue-start" type="button" hidden>开始 / 继续整个队列</button>
+          <ul id="merge-task-list" class="task-list" aria-label="合并任务"></ul>
+          <p class="note"><a href="/">查看完整处理队列 ↗</a></p>
+        </details>
+      </aside>
+      <section class="panel reading-panel" aria-label="Markdown 阅读框">
+        <div id="reading-empty" class="reading-empty"><p class="eyebrow">你的阅读记录</p><h1>从左侧选一份总结。</h1><p class="muted">打开后可标记 not read / read、star，并添加 tag。</p></div>
+        <div id="reading-document" hidden>
+          <div class="reading-header">
+            <p id="reading-filename" class="note"></p>
+            <p id="reading-parents" class="note" hidden></p>
+            <h1 id="reading-title"></h1>
+            <p id="reading-incomplete" class="incomplete-notice" hidden>这份总结未完整生成，以下是已保存的内容。</p>
+            <div class="reading-marks" role="group" aria-label="阅读与收藏标记">
+              <button id="mark-unread" type="button" aria-pressed="false">○ not read</button>
+              <button id="mark-read" type="button" aria-pressed="false">✓ read</button>
+              <button id="mark-star" type="button" aria-pressed="false">☆ star</button>
+              <span id="mark-status" class="note" role="status" aria-live="polite"></span>
+            </div>
+            <p class="tag-heading">我的 tag</p>
+            <div id="reading-tags" class="tag-list" aria-label="我的 tags"></div>
+            <form id="tag-form" class="tag-form">
+              <label class="sr-only" for="new-tag">增加 tag</label>
+              <input id="new-tag" maxlength="40" placeholder="增加我的 tag，例如 待读、研究" autocomplete="off">
+              <button type="submit">增加我的 tag +</button>
+            </form>
+            <p class="tag-heading">视频 tag · API 生成</p>
+            <div id="video-tags" class="tag-list video-tags" aria-label="视频 tags"></div>
+            <p class="note">视频 tag 用于自动候选匹配；我的 tag 独立保存，不被 API 覆盖。</p>
+            <details id="reading-outline" class="reading-outline"><summary>目录</summary><nav id="outline-links" aria-label="文章目录"></nav></details>
+            <details id="reading-originals" class="reading-outline source-links" hidden>
+              <summary>原始内容 <span id="original-count"></span></summary>
+              <p id="original-folder" class="note"></p>
+              <ul id="original-links" aria-label="原始总结链接"></ul>
+              <details id="reading-versions" hidden><summary>历史版本 <span id="version-count"></span></summary><ul id="version-links" aria-label="历史版本链接"></ul></details>
+            </details>
+          </div>
+          <article id="markdown-content" class="markdown-content" aria-label="总结正文"></article>
+          <div class="reading-footer actions"><button id="copy-markdown" type="button">复制 Markdown</button><button id="download-markdown" type="button">下载 Markdown ↓</button><a href="#reading-title">回到顶部 ↑</a></div>
+        </div>
+      </section>
+    </div>
+    <footer><span>阅读标记自动保存到本机</span><span>每份 Markdown 单独记录 · 打开文章后手动标记 read</span></footer>
+  </main>
+</body>
+</html>

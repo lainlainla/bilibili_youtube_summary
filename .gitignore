@@ -1,0 +1,9 @@
+.venv/
+.cache/
+__pycache__/
+settings.local.json
+reader.local.json
+output/
+*.log
+auto_merge.local.json
+archive.local.json
